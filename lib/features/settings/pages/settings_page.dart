@@ -31,7 +31,6 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Auto Zoom section
           _buildSectionTitle('Scanner'),
           const SizedBox(height: 8),
           _buildSettingCard(
@@ -44,11 +43,38 @@ class SettingsPage extends ConsumerWidget {
               onChanged: (value) {
                 ref.read(settingsProvider.notifier).setAutoZoom(value);
               },
-              activeThumbColor: AppConstants.primaryColor,
+              activeThumbColor: AppConstants.accentCyan,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _buildSettingCard(
+            icon: Icons.vibration,
+            iconColor: AppConstants.accentCyan,
+            title: AppStrings.hapticFeedback,
+            subtitle: AppStrings.hapticFeedbackDesc,
+            trailing: Switch(
+              value: settingsState.hapticEnabled,
+              onChanged: (value) {
+                ref.read(settingsProvider.notifier).setHaptic(value);
+              },
+              activeThumbColor: AppConstants.accentCyan,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _buildSettingCard(
+            icon: Icons.history,
+            iconColor: const Color(0xFF66BB6A),
+            title: AppStrings.saveHistory,
+            subtitle: AppStrings.saveHistoryDesc,
+            trailing: Switch(
+              value: settingsState.saveHistoryEnabled,
+              onChanged: (value) {
+                ref.read(settingsProvider.notifier).setSaveHistory(value);
+              },
+              activeThumbColor: AppConstants.accentCyan,
             ),
           ),
           const SizedBox(height: 24),
-          // App Info section
           _buildSectionTitle('Info Aplikasi'),
           const SizedBox(height: 8),
           _buildSettingCard(
@@ -56,15 +82,13 @@ class SettingsPage extends ConsumerWidget {
             iconColor: Colors.white54,
             title: AppConstants.appName,
             subtitle: 'Versi ${AppConstants.appVersion}',
-            trailing: null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _buildSettingCard(
-            icon: Icons.code,
+            icon: Icons.qr_code_scanner,
             iconColor: Colors.white54,
-            title: 'Platform',
-            subtitle: 'Android & iOS (Flutter)',
-            trailing: null,
+            title: 'Engine Scanner',
+            subtitle: 'CameraX / ML Kit (Offline)',
           ),
         ],
       ),
@@ -91,7 +115,7 @@ class SettingsPage extends ConsumerWidget {
     Widget? trailing,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppConstants.cardDark,
         borderRadius: BorderRadius.circular(12),
@@ -125,7 +149,7 @@ class SettingsPage extends ConsumerWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    color: Colors.white38,
+                    color: Colors.white54,
                     fontSize: 12,
                   ),
                 ),

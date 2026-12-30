@@ -15,8 +15,15 @@ class ZoomSlider extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Converts display zoom (e.g. 1.0x..10.0x) to mobile_scanner's 0.0..1.0 scale.
+  static double toNormalizedScale(double value, double min, double max) {
+    if (max <= min) return 0.0;
+    return ((value - min) / (max - min)).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final clamped = value.clamp(min, max);
     return Row(
       children: [
         Text(
@@ -32,35 +39,29 @@ class ZoomSlider extends StatelessWidget {
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: AppConstants.primaryColor,
               inactiveTrackColor: Colors.white24,
-              thumbColor: AppConstants.primaryColor,
+              thumbColor: AppConstants.accentCyan,
               overlayColor: AppConstants.primaryColor.withValues(alpha: 0.2),
               trackHeight: 3,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
             ),
             child: Slider(
-              value: value.clamp(min, max),
+              value: clamped,
               min: min,
               max: max,
-              divisions: ((max - min) * 10).toInt(),
               onChanged: onChanged,
             ),
           ),
         ),
-        Text(
-          '${max.toStringAsFixed(0)}x',
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '${value.toStringAsFixed(1)}x',
-          style: const TextStyle(
-            color: AppConstants.primaryColor,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
+        SizedBox(
+          width: 40,
+          child: Text(
+            '${clamped.toStringAsFixed(1)}x',
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppConstants.accentCyan,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],

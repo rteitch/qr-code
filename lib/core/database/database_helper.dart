@@ -20,10 +20,11 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, AppConstants.dbName);
 
-    return await openDatabase(
+    return openDatabase(
       path,
       version: AppConstants.dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -36,67 +37,59 @@ class DatabaseHelper {
         scanned_at TEXT NOT NULL
       )
     ''');
+    await db.execute(
+      'CREATE INDEX idx_${AppConstants.tableName}_scanned_at '
+      'ON ${AppConstants.tableName} (scanned_at DESC)',
+    );
   }
 
-  // Insert a new scan record
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_${AppConstants.tableName}_scanned_at '
+        'ON ${AppConstants.tableName} (scanned_at DESC)',
+      );
+    }
+  }
+
   Future<int> insertScan(ScanHistory scan) async {
     final db = await database;
-    return await db.insert(
+    return db.insert(
       AppConstants.tableName,
       scan.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
-  // Get all scan history, ordered by most recent
-  Future<List<ScanHistory>> getAllScans() async {
+  Future<List<ScanHistory>> getAllScans({int limit = 500}) async {
     final db = await database;
     final maps = await db.query(
       AppConstants.tableName,
       orderBy: 'scanned_at DESC',
+      limit: limit,
     );
-    return maps.map((map) => ScanHistory.fromMap(map)).toList();
+    return maps.map(ScanHistory.fromMap).toList();
   }
 
-  // Get scan by id
-  Future<ScanHistory?> getScanById(int id) async {
-    final db = await database;
-    final maps = await db.query(
-      AppConstants.tableName,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    if (maps.isEmpty) return null;
-    return ScanHistory.fromMap(maps.first);
-  }
-
-  // Delete a scan record
   Future<int> deleteScan(int id) async {
     final db = await database;
-    return await db.delete(
+    return db.delete(
       AppConstants.tableName,
       where: 'id = ?',
       whereArgs: [id],
     );
   }
 
-  // Delete all scan history
   Future<int> deleteAllScans() async {
     final db = await database;
-    return await db.delete(AppConstants.tableName);
+    return db.delete(AppConstants.tableName);
   }
 
-  // Get count of scans
-  Future<int> getScanCount() async {
-    final db = await database;
-    final result = await db.rawQuery('SELECT COUNT(*) as count FROM ${AppConstants.tableName}');
-    return Sqflite.firstIntValue(result) ?? 0;
-  }
-
-  // Close database
   Future<void> close() async {
-    final db = await database;
-    db.close();
-    _database = null;
+    final db = _database;
+    if (db != null) {
+      await db.close();
+      _database = null;
+    }
   }
 }

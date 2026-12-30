@@ -6,12 +6,36 @@ import '../../../core/utils/constants.dart';
 import '../../../models/scan_history.dart';
 import '../providers/history_provider.dart';
 
-class HistoryPage extends ConsumerWidget {
+class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends ConsumerState<HistoryPage> {
+  static final DateFormat _dateFormat = DateFormat('dd-MM-yyyy HH:mm');
+
+  final TextEditingController _searchController = TextEditingController();
+  bool _isSearching = false;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final historyState = ref.watch(historyProvider);
+    final filteredScans = _query.isEmpty
+        ? historyState.scans
+        : historyState.scans.where((scan) {
+            final q = _query.toLowerCase();
+            return scan.content.toLowerCase().contains(q) ||
+                scan.type.toLowerCase().contains(q);
+          }).toList();
 
     return Scaffold(
       backgroundColor: AppConstants.darkBg,
@@ -22,46 +46,119 @@ class HistoryPage extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          AppStrings.history,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+                decoration: const InputDecoration(
+                  hintText: 'Cari riwayat...',
+                  hintStyle: TextStyle(color: Colors.white38),
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) => setState(() => _query = value.trim()),
+              )
+            : const Text(
+                AppStrings.history,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
         actions: [
           if (historyState.scans.isNotEmpty)
             IconButton(
+              icon: Icon(
+                _isSearching ? Icons.close : Icons.search,
+                color: Colors.white,
+              ),
+              tooltip: _isSearching ? 'Tutup pencarian' : 'Cari',
+              onPressed: () {
+                setState(() {
+                  _isSearching = !_isSearching;
+                  if (!_isSearching) {
+                    _searchController.clear();
+                    _query = '';
+                  }
+                });
+              },
+            ),
+          if (historyState.scans.isNotEmpty && !_isSearching)
+            IconButton(
               icon: const Icon(Icons.delete_sweep, color: Colors.redAccent),
               tooltip: AppStrings.deleteHistory,
-              onPressed: () => _showDeleteAllDialog(context, ref),
+              onPressed: () => _showDeleteAllDialog(context),
             ),
         ],
       ),
-      body: historyState.isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppConstants.primaryColor),
-            )
-          : historyState.scans.isEmpty
-              ? _buildEmptyState()
-              : _buildHistoryList(context, ref, historyState.scans),
+      body: Column(
+        children: [
+          if (historyState.error != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: Colors.redAccent.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Colors.redAccent,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      historyState.error!,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(historyProvider.notifier).loadScans(),
+                    child: const Text('Muat Ulang'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: historyState.isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppConstants.accentCyan,
+                    ),
+                  )
+                : filteredScans.isEmpty
+                    ? _buildEmptyState(isSearchEmpty: _query.isNotEmpty)
+                    : _buildHistoryList(filteredScans),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Center(
+  Widget _buildEmptyState({required bool isSearchEmpty}) {
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.history,
+            isSearchEmpty ? Icons.search_off : Icons.history,
             color: Colors.white24,
-            size: 80,
+            size: 72,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
-            AppStrings.noHistory,
-            style: TextStyle(
+            isSearchEmpty
+                ? 'Tidak ada riwayat yang cocok'
+                : AppStrings.noHistory,
+            style: const TextStyle(
               color: Colors.white54,
               fontSize: 16,
             ),
@@ -71,36 +168,47 @@ class HistoryPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildHistoryList(
-      BuildContext context, WidgetRef ref, List<ScanHistory> scans) {
+  Widget _buildHistoryList(List<ScanHistory> scans) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: scans.length,
-      itemBuilder: (context, index) {
-        final scan = scans[index];
-        return _buildHistoryItem(context, ref, scan);
-      },
+      itemBuilder: (context, index) => _buildHistoryItem(scans[index], index),
     );
   }
 
-  Widget _buildHistoryItem(
-      BuildContext context, WidgetRef ref, ScanHistory scan) {
+  Widget _buildHistoryItem(ScanHistory scan, int index) {
     return Dismissible(
-      key: Key(scan.id.toString()),
+      key: ValueKey('scan_${scan.id ?? index}_${scan.scannedAt.microsecondsSinceEpoch}'),
       direction: DismissDirection.endToStart,
       background: Container(
+        margin: const EdgeInsets.only(bottom: 10),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: Colors.redAccent.withValues(alpha: 0.3),
+          color: Colors.redAccent.withValues(alpha: 0.25),
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Icon(Icons.delete, color: Colors.redAccent),
       ),
       onDismissed: (_) {
-        if (scan.id != null) {
-          ref.read(historyProvider.notifier).deleteScan(scan.id!);
-        }
+        if (scan.id == null) return;
+        ref.read(historyProvider.notifier).deleteScan(scan.id!);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: const Text(AppStrings.deletedItem),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppConstants.cardDark,
+              action: SnackBarAction(
+                label: AppStrings.undo,
+                textColor: AppConstants.accentCyan,
+                onPressed: () {
+                  ref.read(historyProvider.notifier).restoreScan(scan);
+                },
+              ),
+            ),
+          );
       },
       child: GestureDetector(
         onTap: () {
@@ -111,7 +219,7 @@ class HistoryPage extends ConsumerWidget {
         },
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppConstants.cardDark,
             borderRadius: BorderRadius.circular(12),
@@ -119,7 +227,6 @@ class HistoryPage extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              // Type icon
               Container(
                 width: 44,
                 height: 44,
@@ -136,7 +243,6 @@ class HistoryPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              // Content
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,11 +256,11 @@ class HistoryPage extends ConsumerWidget {
                         fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Text(
-                          DateFormat('dd-MM-yyyy HH:mm').format(scan.scannedAt),
+                          _dateFormat.format(scan.scannedAt),
                           style: const TextStyle(
                             color: Colors.white38,
                             fontSize: 12,
@@ -196,10 +302,10 @@ class HistoryPage extends ConsumerWidget {
     );
   }
 
-  void _showDeleteAllDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
+  void _showDeleteAllDialog(BuildContext context) {
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppConstants.cardDark,
         title: const Text(
           AppStrings.deleteHistory,
@@ -211,7 +317,7 @@ class HistoryPage extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text(
               AppStrings.cancel,
               style: TextStyle(color: Colors.white54),
@@ -220,7 +326,7 @@ class HistoryPage extends ConsumerWidget {
           TextButton(
             onPressed: () {
               ref.read(historyProvider.notifier).deleteAllScans();
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
             },
             child: const Text(
               AppStrings.hapus,

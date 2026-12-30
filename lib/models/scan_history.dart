@@ -1,3 +1,5 @@
+import '../core/utils/qr_parser.dart';
+
 class ScanHistory {
   final int? id;
   final String content;
@@ -43,27 +45,7 @@ class ScanHistory {
     );
   }
 
-  /// Detect the type of QR content
-  static String detectType(String content) {
-    final lower = content.toLowerCase();
-    if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      return 'URL';
-    } else if (lower.startsWith('wifi:')) {
-      return 'WIFI';
-    } else if (lower.startsWith('mailto:')) {
-      return 'EMAIL';
-    } else if (lower.startsWith('tel:')) {
-      return 'PHONE';
-    } else if (lower.startsWith('sms:') || lower.startsWith('smsto:')) {
-      return 'SMS';
-    } else if (lower.startsWith('begin:vcard') || lower.startsWith('mecard:')) {
-      return 'CONTACT';
-    } else if (lower.startsWith('geo:')) {
-      return 'LOCATION';
-    } else {
-      return 'TEXT';
-    }
-  }
+  static String detectType(String content) => QrParser.detectType(content);
 
   @override
   String toString() {

@@ -1,40 +1,22 @@
 import 'package:url_launcher/url_launcher.dart';
+import '../utils/qr_parser.dart';
 
 class UrlService {
-  /// Check if the given string is a valid URL
-  static bool isUrl(String text) {
-    final lower = text.toLowerCase();
-    return lower.startsWith('http://') || lower.startsWith('https://');
-  }
+  static bool isUrl(String text) => QrParser.isWebUrl(text);
 
-  /// Open URL in default browser
   static Future<bool> openUrl(String url) async {
-    try {
-      final uri = Uri.parse(url);
-      if (await canLaunchUrl(uri)) {
-        return await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-      }
-      return false;
-    } catch (e) {
-      return false;
-    }
+    final uri = QrParser.parseWebUrl(url);
+    if (uri == null) return false;
+    return launchExternalUri(uri);
   }
 
-  /// Launch any URI scheme (mailto, tel, sms, etc.)
-  static Future<bool> launchUri(String uriString) async {
+  static Future<bool> launchExternalUri(Uri uri) async {
     try {
-      final uri = Uri.parse(uriString);
-      if (await canLaunchUrl(uri)) {
-        return await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-      }
-      return false;
-    } catch (e) {
+      return await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
       return false;
     }
   }
