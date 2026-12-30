@@ -8,6 +8,18 @@ Aplikasi mobile berbasis **Flutter** untuk memindai QR Code & Barcode secara rea
 
 ---
 
+## ⬇️ Download APK (Release Terbaru)
+
+Unduh langsung dari halaman [**GitHub Releases (v1.1.0)**](https://github.com/rteitch/qr-code/releases/latest) atau pilih versi sesuai perangkat Android kamu:
+
+| File APK | Target Perangkat | Ukuran | Download |
+| :--- | :--- | :---: | :---: |
+| `app-arm64-v8a-release.apk` | **Android 64-bit (Disarankan — mayoritas HP modern)** | 25,47 MB | [Download](https://github.com/rteitch/qr-code/releases/download/v1.1.0/app-arm64-v8a-release.apk) |
+| `app-armeabi-v7a-release.apk` | Android 32-bit (HP lama) | 21,40 MB | [Download](https://github.com/rteitch/qr-code/releases/download/v1.1.0/app-armeabi-v7a-release.apk) |
+| `app-x86_64-release.apk` | x86_64 / Emulator Android | 27,81 MB | [Download](https://github.com/rteitch/qr-code/releases/download/v1.1.0/app-x86_64-release.apk) |
+
+---
+
 ## 📸 Tampilan Aplikasi
 
 | Scanner | Hasil Scan (Wi-Fi) | Hasil Scan (URL) |
